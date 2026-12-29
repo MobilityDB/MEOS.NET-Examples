@@ -44,6 +44,7 @@ namespace MEOS.NET.Examples
 
             IntPtr interval = Meos.IntervalIn("1 hour", -1);
             long origin = Meos.TimestamptzIn("2020-06-01", -1);
+            IntPtr utc = Meos.CstringToText("UTC");
             // The states of the two aggregates, made by the first call of each
             IntPtr extent = IntPtr.Zero;
             IntPtr count = IntPtr.Zero;
@@ -61,7 +62,7 @@ namespace MEOS.NET.Examples
                 IntPtr trip = Meos.TemporalFromHexwkb(f[4]);
                 extent = Meos.TspatialExtentTransfn(extent, trip);
                 count = Meos.TstzspansetTcountTransfn(count,
-                    Meos.TstzspansetTprecision(Meos.TemporalTime(trip), interval, origin));
+                    Meos.TstzspansetTprecision(Meos.TemporalTime(trip), interval, origin, utc));
             }
             Console.Write($"\n{records} trip records read\n\n");
 
