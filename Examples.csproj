@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The programs are the files of this folder, not those of a checkout below it -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The checkout of MEOS.NET, beside this repository unless -p:MeosNet states another -->
+    <MeosNet Condition="'$(MeosNet)' == ''">$(MSBuildThisFileDirectory)../MEOS.NET</MeosNet>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <ProjectReference Include="$(MeosNet)/MEOS.NET/MEOS.NET.csproj" />
+    <!-- The PostgreSQL client of the programs that store their data in a database -->
+    <PackageReference Include="Npgsql" Version="8.0.*" />
+  </ItemGroup>
+
+</Project>
