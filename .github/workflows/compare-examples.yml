@@ -1,0 +1,79 @@
+name: Examples print what their C programs print
+
+# Each file named as a C program of MobilityDB's meos/examples ports it. The job derives libmeos
+# at MobilityDB master through the shared provision-meos action, takes MEOS.NET main, and runs
+# each C program and its .NET port in a copy of meos/examples, the data every binding's examples
+# read: the two must print the same lines and write the same files.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # MobilityDB master and MEOS.NET main move without this repository: a daily run is what notices.
+  schedule:
+    - cron: '43 7 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+
+    # The database of the programs that store their data in one, MobilityDB master as its image
+    # carries it. The port is not 5432, which the PostgreSQL provision-meos installs may take.
+    services:
+      mobilitydb:
+        image: mobilitydb/mobilitydb:18-3.7-master
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: examples
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -h localhost -U postgres -d examples"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+
+    env:
+      CONNINFO: host=localhost port=55432 user=postgres password=postgres dbname=examples
+      PKG_CONFIG_PATH: /usr/local/lib/pkgconfig
+      LD_LIBRARY_PATH: /usr/local/lib
+
+    steps:
+      - name: Name git's default branch
+        run: git config --global init.defaultBranch main
+
+      - name: Checkout the examples
+        uses: actions/checkout@v7
+
+      - name: Checkout MEOS.NET main
+        uses: actions/checkout@v7
+        with:
+          repository: MobilityDB/MEOS.NET
+          ref: main
+          path: _meosnet
+
+      - name: Provision MEOS catalog + libmeos
+        id: provision
+        uses: MobilityDB/MEOS-API/.github/actions/provision-meos@master
+        with:
+          mobilitydb-ref: master
+          build-libmeos: "true"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Create the MobilityDB extension
+        run: psql "$CONNINFO" -c "CREATE EXTENSION IF NOT EXISTS mobilitydb CASCADE"
+
+      - name: The examples print what the C programs they port print
+        run: >-
+          python3 tools/compare_examples.py --meosnet _meosnet --conninfo "$CONNINFO"
+          "${{ steps.provision.outputs.mobilitydb-src }}"
