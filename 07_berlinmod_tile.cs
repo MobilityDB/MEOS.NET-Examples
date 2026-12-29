@@ -67,7 +67,7 @@ namespace MEOS.NET.Examples
             // The value and time tiles of the speed of the trips
             IntPtr speedExtent = Meos.TboxIn("TBox XT([0, 35),[2020-06-01, 2020-06-05))");
             IntPtr[] speedTiles = Meos.TfloatboxValueTimeTiles(speedExtent, 10.0, Meos.IntervalIn("1 day", -1),
-                0.0, Meos.TimestamptzIn("2020-06-01", -1), true);
+                0.0, Meos.TimestamptzIn("2020-06-01", -1), true, Meos.CstringToText("UTC"));
 
             IntPtr zero = Meos.IntervalIn("0", -1);
             Split[] tripSplits = [.. tripTiles.Select(_ => new Split(zero))];
